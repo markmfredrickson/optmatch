@@ -8,6 +8,10 @@
   treatment and control groups, you can now use
   `match_on(z~x, method="pooled_cov_rank_mahalanobis")`.
 - Updates to internal C++ code
+- `fullmatch()` without a maximum number of controls no longer overflows
+  on a large problem (rows times columns beyond the largest integer):
+  the solver is given the largest number of partners any unit can
+  have. (#263)
 
 ## Changes in **optmatch** Version 0.10.7
 
