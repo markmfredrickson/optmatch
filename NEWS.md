@@ -8,6 +8,10 @@
   treatment and control groups, you can now use
   `match_on(z~x, method="pooled_cov_rank_mahalanobis")`.
 - Updates to internal C++ code
+- `match_on()` with a numeric first argument, a `caliper=` and a blocked
+  `within=` found each block's units by position, and dropped valid
+  pairs when the blocks listed the units in another order than the
+  scores. The units are now found by name. (#262)
 
 ## Changes in **optmatch** Version 0.10.7
 
