@@ -802,15 +802,25 @@ scoreCaliper <- function(x, z, caliper, within=NULL) {
 
   # A block's units are found by name, not by position: `within@groups` need
   # not list the units in the order of `x`, and may list units `x` lacks.
+  # Each block's pairs are placed by integer position; names are matched once
+  # per unit, not once per pair.
   groups <- within@groups[names(within@groups) %in% names(x)]
-  blocks <- split(names(groups), groups)
+  blocks <- split(match(names(groups), names(x)), groups)
+  rowpos <- cumsum(z)   # a treated unit's row in the result
+  colpos <- cumsum(!z)  # a control unit's column
   rows <- cols <- vector("list", length(blocks))
   for (i in seq_along(blocks)) {
-    nms <- blocks[[i]]
-    if (any(z[nms]) && !all(z[nms])) {
-      blk <- scoreCaliperBlock(x[nms], z[nms], caliper)
-      rows[[i]] <- match(blk@rownames[blk@rows], rnms)
-      cols[[i]] <- match(blk@colnames[blk@cols], cnms)
+    idx <- blocks[[i]]
+    zb <- z[idx]
+    if (any(zb) && !all(zb)) {
+      blk <- scoreCaliperBlock(x[idx], zb, caliper)
+      trt <- idx[zb]
+      ctl <- idx[!zb]
+      # where the block's rows and columns sit in the full result
+      blkrows <- rowpos[trt[match(blk@rownames, names(x)[trt])]]
+      blkcols <- colpos[ctl[match(blk@colnames, names(x)[ctl])]]
+      rows[[i]] <- blkrows[blk@rows]
+      cols[[i]] <- blkcols[blk@cols]
     }
   }
   rows <- as.integer(unlist(rows))
