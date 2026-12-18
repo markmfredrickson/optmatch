@@ -788,23 +788,48 @@ match_on.numeric <- function(x, within = NULL, caliper = NULL, exclude = NULL, d
 #' @return An \code{InfinitySparseMatrix} object, suitable to be
 #'   passed to \code{\link{match_on}} as an \code{within} argument.
 scoreCaliper <- function(x, z, caliper, within=NULL) {
-  if (!is.null(within)) {
-    allowed_list <- list()
-    for (blk in levels(within@groups)) {
-      ix <- within@groups == blk
-        if (sum(ix & z) > 0 & sum(ix & !z) > 0) {
-          allowed_list[[blk]] <- scoreCaliperBlock(x[ix], z[ix], caliper)
-        }
-    }
-    allowed <- dbind(allowed_list)
-    allowed <- addEligibleTreatments(allowed,
-                  within@rownames[!within@rownames %in% allowed@rownames], Inf)
-    allowed <- addIneligibleControls(allowed,
-                  within@colnames[!within@colnames %in% allowed@colnames], Inf)
-  } else {
-    allowed <- scoreCaliperBlock(x, z, caliper)
+  # The blocks of `within` can be used only if its units and the scores can
+  # be matched up by name.
+  if (!is(within, "BlockedInfinitySparseMatrix") ||
+      is.null(names(within@groups)) || is.null(names(x))) {
+    return(scoreCaliperBlock(x, z, caliper))
   }
-  return(allowed)
+
+  z <- toZ(z)
+  names(z) <- names(x)
+  rnms <- names(x)[z]
+  cnms <- names(x)[!z]
+
+  # A block's units are found by name, not by position: `within@groups` need
+  # not list the units in the order of `x`, and may list units `x` lacks.
+  # Each block's pairs are placed by integer position; names are matched once
+  # per unit, not once per pair.
+  groups <- within@groups[names(within@groups) %in% names(x)]
+  blocks <- split(match(names(groups), names(x)), groups)
+  rowpos <- cumsum(z)   # a treated unit's row in the result
+  colpos <- cumsum(!z)  # a control unit's column
+  rows <- cols <- vector("list", length(blocks))
+  for (i in seq_along(blocks)) {
+    idx <- blocks[[i]]
+    zb <- z[idx]
+    if (any(zb) && !all(zb)) {
+      blk <- scoreCaliperBlock(x[idx], zb, caliper)
+      trt <- idx[zb]
+      ctl <- idx[!zb]
+      # where the block's rows and columns sit in the full result
+      blkrows <- rowpos[trt[match(blk@rownames, names(x)[trt])]]
+      blkcols <- colpos[ctl[match(blk@colnames, names(x)[ctl])]]
+      rows[[i]] <- blkrows[blk@rows]
+      cols[[i]] <- blkcols[blk@cols]
+    }
+  }
+  rows <- as.integer(unlist(rows))
+  cols <- as.integer(unlist(cols))
+
+  allowed <- makeInfinitySparseMatrix(rep(0, length(rows)), cols = cols,
+                                      rows = rows, colnames = cnms,
+                                      rownames = rnms)
+  new("BlockedInfinitySparseMatrix", allowed, groups = within@groups)
 }
 
 ##' Helper function to add rows to an existing ISM
