@@ -16,6 +16,9 @@
   on a large problem (rows times columns beyond the largest integer):
   the solver is given the largest number of partners any unit can
   have. (#263)
+- `match_on()` with a `within=` no longer builds every subproblem to check
+  its size against the problem size limit; the sizes are counted. On a
+  large blocked problem this was most of the running time. (#266)
 
 ## Changes in **optmatch** Version 0.10.7
 

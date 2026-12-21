@@ -87,12 +87,8 @@ documentation of 'getMaxProblemSize' and 'setMaxProblemSize'.")
 
 
     # TODO: check that the rownames, colnames of within match data
-    subprobs <- findSubproblems(within)
-    issue.warning <- FALSE # just issue 1 warning, even if multiple subs fail
-    for (s in subprobs) {
-        issue.warning <- issue.warning ||
-            (length(as.InfinitySparseMatrix(s)) > getMaxProblemSize())
-    }
+    # just issue 1 warning, even if multiple subs fail
+    issue.warning <- any(subproblemSizes(within) > getMaxProblemSize())
 
     if(issue.warning && warning.requested) {
       warning("I've been asked to compute a large number of treatment-control distances.
@@ -222,3 +218,32 @@ warning("fn value not given dimnames; assuming they are list(names(trtvar)[trtva
   class(ans) <- c('optmatch.dlist', 'list')
   ans
   }
+
+##' Number of treatment-control pairs in each subproblem of a distance
+##'
+##' The sizes \code{findSubproblems()} would give, without building the
+##' subproblems: for a blocked distance, each finite entry is counted in the
+##' block its row and column units share.
+##'
+##' @param within An \code{InfinitySparseMatrix}, blocked or not.
+##' @return A vector of counts, one per block; for a distance that is not
+##'   blocked, the number of its entries.
+##' @keywords internal
+subproblemSizes <- function(within) {
+  if (!is(within, "BlockedInfinitySparseMatrix")) {
+    return(length(within))
+  }
+
+  block <- as.integer(within@groups)
+  names(block) <- names(within@groups)
+  rowblock <- block[within@rownames][within@rows]
+  colblock <- block[within@colnames][within@cols]
+  same <- !is.na(rowblock) & !is.na(colblock) & rowblock == colblock
+
+  sizes <- tabulate(rowblock[same], nbins = nlevels(within@groups))
+  # with no entry inside a block, findSubproblems() gives the distance whole
+  if (sum(sizes) == 0) {
+    return(length(within))
+  }
+  sizes
+}
