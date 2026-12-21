@@ -199,3 +199,21 @@ for (i in 1:2) {
 
   })
 }
+
+test_that("a large problem with no maximum does not overflow the '(_End_)' supply (#263)", {
+  skip_on_cran() # about 20 seconds
+  # 46350 x 46400 > .Machine$integer.max. Every treated unit can take one
+  # control of its own; the first can take nine more.
+  nt <- 46350L
+  nc <- 46400L
+  rows <- c(seq_len(nt), rep(1L, 9))
+  cols <- c(seq_len(nt), nt + 1:9)
+  d <- makeInfinitySparseMatrix(rep(1, length(rows)), cols = cols, rows = rows,
+                                colnames = paste0("c", seq_len(nc)),
+                                rownames = paste0("t", seq_len(nt)))
+  m <- expect_warning(fullmatch(d), "order of the match", all = TRUE)
+  expect_false(any(is.na(m[paste0("t", seq_len(nt))])))
+  expect_equal(nlevels(m), nt)
+  expect_equal(sum(!is.na(m)), nt + nt + 9L)
+  expect_equal(max(table(m)), 11L)
+})
