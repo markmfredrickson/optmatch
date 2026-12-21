@@ -1110,3 +1110,59 @@ test_that("scoreCaliper returns BISM when given a BISM within arg", {
   ## 0 0 0 0 1 1 1 1 2 2 2 2
   ## Levels: 0 1 2
 })
+
+test_that("a caliper within blocks does not depend on the order of the blocks' units (#262)", {
+  set.seed(262)
+  n <- 80
+  d <- data.frame(z = rep(0:1, n/2), g = rep(c("a", "b"), each = n/2), x = rnorm(n))
+  rownames(d) <- paste0("u", 1:n)
+  d <- d[sample(n), ]
+  s <- setNames(d$x, rownames(d))
+  em <- exactMatch(z ~ g, data = d)
+  pairs <- function(m) sort(paste(m@rownames[m@rows], m@colnames[m@cols]))
+
+  # the answer, worked out without optmatch
+  tr <- rownames(d)[d$z == 1]
+  ct <- rownames(d)[d$z == 0]
+  ok <- outer(tr, ct, function(a, b) d[a, "g"] == d[b, "g"] & abs(d[a, "x"] - d[b, "x"]) <= 0.5)
+  truth <- sort(paste(tr[row(ok)[ok]], ct[col(ok)[ok]]))
+
+  res <- match_on(s, z = d$z, within = em, caliper = 0.5)
+  expect_equal(pairs(res), truth)
+  expect_true(is(res, "BlockedInfinitySparseMatrix"))
+
+  # the same blocks, with the units listed in another order
+  em2 <- em
+  em2@groups <- em@groups[rev(names(em@groups))]
+  expect_equal(pairs(match_on(s, z = d$z, within = em2, caliper = 0.5)), truth)
+
+  # the result of one such call as the `within` of the next
+  d$y <- rnorm(n)
+  s2 <- setNames(d$y, rownames(d))
+  ok2 <- ok & outer(tr, ct, function(a, b) abs(d[a, "y"] - d[b, "y"]) <= 0.7)
+  truth2 <- sort(paste(tr[row(ok2)[ok2]], ct[col(ok2)[ok2]]))
+  expect_equal(pairs(match_on(s2, z = d$z, within = res, caliper = 0.7)), truth2)
+
+  # a block with no treated or no control unit contributes nothing
+  d4 <- d
+  d4$g[d4$g == "b" & d4$z == 1] <- "c"
+  em4 <- exactMatch(z ~ g, data = d4)
+  ok4 <- outer(tr, ct, function(a, b) d4[a, "g"] == d4[b, "g"] & abs(d4[a, "x"] - d4[b, "x"]) <= 0.5)
+  expect_equal(pairs(match_on(s, z = d4$z, within = em4, caliper = 0.5)),
+               sort(paste(tr[row(ok4)[ok4]], ct[col(ok4)[ok4]])))
+})
+
+test_that("a caliper within an unblocked restriction still works (#262)", {
+  set.seed(2620)
+  n <- 40
+  z <- rep(0:1, n/2)
+  x <- setNames(rnorm(n), paste0("u", 1:n))
+  w <- caliper(match_on(setNames(rnorm(n), names(x)), z = z), width = 1)
+  expect_false(is(w, "BlockedInfinitySparseMatrix"))
+  res <- match_on(x, z = z, within = w, caliper = 0.5)
+  inw <- paste(w@rownames[w@rows], w@colnames[w@cols])
+  tr <- names(x)[z == 1]; ct <- names(x)[z == 0]
+  ok <- outer(tr, ct, function(a, b) abs(x[a] - x[b]) <= 0.5 & paste(a, b) %in% inw)
+  expect_equal(sort(paste(res@rownames[res@rows], res@colnames[res@cols])),
+               sort(paste(tr[row(ok)[ok]], ct[col(ok)[ok]])))
+})
