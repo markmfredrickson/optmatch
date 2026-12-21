@@ -1166,3 +1166,30 @@ test_that("a caliper within an unblocked restriction still works (#262)", {
   expect_equal(sort(paste(res@rownames[res@rows], res@colnames[res@cols])),
                sort(paste(tr[row(ok)[ok]], ct[col(ok)[ok]])))
 })
+
+test_that("a blocked within whose units cannot be matched up by name gives a warning", {
+  set.seed(264)
+  n <- 40
+  d <- data.frame(z = rep(c(1, 0), n / 2), g = rep(c("a", "b"), each = n / 2), x = rnorm(n))
+  rownames(d) <- paste0("u", 1:n)
+  x <- setNames(d$x, rownames(d))
+  em <- exactMatch(z ~ g, data = d)
+
+  # named throughout: block by block, and no warning
+  expect_silent(byblock <- scoreCaliper(x, d$z, 0.5, em))
+
+  # the groups of within without names
+  unnamed <- em
+  names(unnamed@groups) <- NULL
+  expect_warning(all1 <- scoreCaliper(x, d$z, 0.5, unnamed), "groups of 'within' have no names")
+
+  # the scores without names
+  expect_warning(all2 <- scoreCaliper(unname(x), d$z, 0.5, em), "scores have no names")
+
+  # within a block, the pairs allowed are the same either way
+  allowed <- function(m) sort(paste(m@rows, m@cols))
+  expect_equal(allowed(em + byblock), allowed(em + all1))
+
+  # a within that is not blocked gives no warning
+  expect_silent(scoreCaliper(x, d$z, 0.5, as.InfinitySparseMatrix(em)))
+})
