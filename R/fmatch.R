@@ -136,6 +136,26 @@ fmatch <- function(distance,
   if (any(c(row.units, col.units) == '(_End_)'))
     stop('Cannot choose "(_End_)" as unit name')
 
+  ## The "(_End_)" node takes up mxc * nt - n.mc units of flow, and the solver
+  ## needs that as an integer. When fullmatch() retries without a maximum, mxc
+  ## is the number of col units, and on a large problem the product is beyond
+  ## .Machine$integer.max (#263). No row unit can be matched to more col units
+  ## than it has finite distances to, so in that case mxc is lowered to the
+  ## largest such count: the matches that can be made are the same, and each
+  ## row unit sends correspondingly less to "(_End_)". This comes before the
+  ## feasibility check below, which then sees the lowered value.
+  if (as.numeric(mxc) * nt > .Machine$integer.max) {
+    most.partners <- if (narcs) max(tabulate(as.integer(distance[['i']]))) else 0L
+    mxc <- max(mnc, min(mxc, most.partners))
+    if (as.numeric(mxc) * nt > .Machine$integer.max) {
+      stop(paste("Matching problem too large:", nt, "row units, each with up to",
+                 mxc, "matches, exceed the largest integer the solver can use",
+                 "(", .Machine$integer.max, ").",
+                 "Consider exact matching or a caliper to divide the problem."),
+           call. = FALSE)
+    }
+  }
+
   ## Bypass solver if problem is recognizably infeasible
   ## The products below are counts of units, which on large problems can
   ## exceed .Machine$integer.max (e.g. 1.5e4 treated x 3.7e5 controls).

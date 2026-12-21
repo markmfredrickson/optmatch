@@ -12,6 +12,10 @@
   `within=` found each block's units by position, and dropped valid
   pairs when the blocks listed the units in another order than the
   scores. The units are now found by name. (#262)
+- `fullmatch()` without a maximum number of controls no longer overflows
+  on a large problem (rows times columns beyond the largest integer):
+  the solver is given the largest number of partners any unit can
+  have. (#263)
 
 ## Changes in **optmatch** Version 0.10.7
 
