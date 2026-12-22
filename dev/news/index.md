@@ -23,6 +23,11 @@ CRAN release: 2024-09-19
   problem (rows times columns beyond the largest integer): the solver is
   given the largest number of partners any unit can have.
   ([\#263](https://github.com/markmfredrickson/optmatch/issues/263))
+- [`match_on()`](https://markmfredrickson.github.io/optmatch/dev/reference/match_on-methods.md)
+  with a `within=` no longer builds every subproblem to check its size
+  against the problem size limit; the sizes are counted. On a large
+  blocked problem this was most of the running time.
+  ([\#266](https://github.com/markmfredrickson/optmatch/issues/266))
 
 ## Changes in **optmatch** Version 0.10.7
 

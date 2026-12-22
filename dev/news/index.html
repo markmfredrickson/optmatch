@@ -51,6 +51,8 @@
 <code><a href="../reference/match_on-methods.html">match_on()</a></code> with a numeric first argument, a <code>caliper=</code> and a blocked <code>within=</code> found each block’s units by position, and dropped valid pairs when the blocks listed the units in another order than the scores. The units are now found by name. (<a href="https://github.com/markmfredrickson/optmatch/issues/262" class="external-link">#262</a>)</li>
 <li>
 <code><a href="../reference/fullmatch.html">fullmatch()</a></code> without a maximum number of controls no longer overflows on a large problem (rows times columns beyond the largest integer): the solver is given the largest number of partners any unit can have. (<a href="https://github.com/markmfredrickson/optmatch/issues/263" class="external-link">#263</a>)</li>
+<li>
+<code><a href="../reference/match_on-methods.html">match_on()</a></code> with a <code>within=</code> no longer builds every subproblem to check its size against the problem size limit; the sizes are counted. On a large blocked problem this was most of the running time. (<a href="https://github.com/markmfredrickson/optmatch/issues/266" class="external-link">#266</a>)</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.10.7" id="changes-in-optmatch-version-0107">Changes in <strong>optmatch</strong> Version 0.10.7<a class="anchor" aria-label="anchor" href="#changes-in-optmatch-version-0107"></a></h2><p class="text-muted">CRAN release: 2023-11-15</p>
