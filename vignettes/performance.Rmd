@@ -101,7 +101,7 @@ result.sparse.within <- match_on(x=predicted, z=DATA$Z,
 ```
 
 ```{r distance-dense, echo=FALSE, fig.align="center", fig.width=7, fig.height=4, fig.cap="Figure 2. Profiling diagram for dense distance creation for `N =` `r N` units."}
-profvis(result.dense <- match_on(x=predicted, z=DATA$Z))
+profvis(result.dense <- match_on(x=predicted, z=DATA$Z), rerun = TRUE)
 ```
 
 There are two ways to create sparse problems. In the first, we use the
@@ -126,7 +126,7 @@ entries. Figure 4 shows the profiling results when using
 the **within** argument.
 
 ```{r sparse-caliper, echo=FALSE, fig.align="center", fig.cap="Figure 3. Profiling diagram for caliper based sparse distance creation for `N =` `r N` units."}
-profvis(result.sparse.caliper <- match_on(x=predicted, z=DATA$Z, caliper=1))
+profvis(result.sparse.caliper <- match_on(x=predicted, z=DATA$Z, caliper=1), rerun = TRUE)
 
 # benchmark.sparse.caliper <- profr(result.sparse.caliper <- match_on(x =
 # predicted, z = DATA$Z, caliper = 1))
@@ -137,7 +137,7 @@ profvis(result.sparse.caliper <- match_on(x=predicted, z=DATA$Z, caliper=1))
 
 ```{r sparse-within, echo=FALSE, fig.align="center", fig.cap="Figure 4. Profiling diagram for within based sparse distance creation for `N =` `r N` units."}
 profvis(result.sparse.within <- match_on(x=predicted, z=DATA$Z,
-    within=exactMatch(Z ~ I(X3 == "a" | X3 == "b"), data = DATA)))
+    within=exactMatch(Z ~ I(X3 == "a" | X3 == "b"), data = DATA)), rerun = TRUE)
 
 # benchmark.sparse.within <- profr(result.sparse.within <- match_on(x =
 # predicted, z = DATA$Z, within = exactMatch(Z ~ I(X3 == "a" | X3 == "b"), data = DATA)))
@@ -158,7 +158,7 @@ Figure 2, the dense matrix problem from the previous
 section.
 
 ```{r distance-glm, echo=FALSE, fig.align="center", fig.cap="Figure 5. Profiling diagram for **glm** distance creation for `N =` `r N` units."}
-profvis(result.glm <- match_on(x = glm(Z ~ X1 + X2 + X3, data=DATA)))
+profvis(result.glm <- match_on(x = glm(Z ~ X1 + X2 + X3, data=DATA)), rerun = TRUE)
 
 # benchmark.glm <- profr(result.glm <- match_on(x =
 #   glm(Z ~ X1 + X2 + X3, data = DATA)))
@@ -182,7 +182,7 @@ same way, with one dominating for small problems and the other for large. This
 plot does not provide any information the scaling nature of the function.
 
 ```{r distance-formula, echo=FALSE, fig.align="center", fig.cap="Figure 6. Profiling diagram for formula (Mahalanobis) distance creation for `N =` `r N` units."}
-profvis(result.formula <- match_on(x = Z ~ X1 + X2 + X3, data=DATA))
+profvis(result.formula <- match_on(x = Z ~ X1 + X2 + X3, data=DATA), rerun = TRUE)
 
 # benchmark.formula <- profr(result.formula <- match_on(x =
 #  Z ~ X1 + X2 + X3, data = DATA))
@@ -241,7 +241,7 @@ solver)
 
 ```{r match-dense, echo=FALSE, fig.align="center", fig.cap="Figure 7. Profiling diagram for dense matrix based matching for `N =` `r N` units."}
 result.dense <- match_on(x = predicted, z = DATA$Z)
-profvis(result.matching.dense <- fullmatch(result.dense))
+profvis(result.matching.dense <- fullmatch(result.dense), rerun = TRUE)
 
 # benchmark.matching.dense <- profr(result.matching.dense <- fullmatch(result.dense))
 # par(cex = perfcex)
@@ -249,7 +249,7 @@ profvis(result.matching.dense <- fullmatch(result.dense))
 ```
 
 ```{r match-sparse, echo=FALSE, fig.align="center", fig.cap="Figure 8. Profiling diagram for sparse matrix based matching for `N =` `r N` units."}
-profvis(result.matching.sparse <- fullmatch(result.sparse.caliper))
+profvis(result.matching.sparse <- fullmatch(result.sparse.caliper), rerun = TRUE)
 
 # benchmark.matching.sparse <- profr(result.matching.sparse <- fullmatch(result.sparse.caliper))
 # par(cex = perfcex)
@@ -257,7 +257,7 @@ profvis(result.matching.sparse <- fullmatch(result.sparse.caliper))
 ```
 
 ```{r match-sparse-strat, echo=FALSE, fig.align="center", fig.cap="Figure 9. Profiling diagram for stratified sparse matrix based matching for `N =` `r N` units."}
-profvis(result.matching.sparse.strat <- fullmatch(result.sparse.within))
+profvis(result.matching.sparse.strat <- fullmatch(result.sparse.within), rerun = TRUE)
 
 # benchmark.matching.sparse.strat <- profr(result.matching.sparse.strat <- fullmatch(result.sparse.within))
 # par(cex = perfcex)
@@ -273,7 +273,7 @@ argument that allows a portion of the control group to be discarded.
 Figure 10 shows these profiling data.
 
 ```{r match-pairmatch, echo=FALSE, fig.align="center", fig.cap="Figure 10. Profiling diagram for dense matrix pairmatching for `N =` `r N` units."}
-profvis(result.matching.pairmatch <- pairmatch(result.dense))
+profvis(result.matching.pairmatch <- pairmatch(result.dense), rerun = TRUE)
 
 # benchmark.matching.pairmatch <- profr(result.matching.pairmatch <- pairmatch(result.dense))
 # par(cex = perfcex)
@@ -302,7 +302,7 @@ model <- glm(Z ~ X1 + X2 + X1:X3, data = DATA)
 ```
 
 ```{r echo=FALSE, fig.align="center", fig.cap="Figure 11. Profiling results for a stratified mdist distance problem."}
-profvis(result.mdist <- mdist(model, structure.fmla = ~ X3), interval = 0.001)
+profvis(result.mdist <- mdist(model, structure.fmla = ~ X3), interval = 0.001, rerun = TRUE)
 ```
 
 # Appendix {-}
