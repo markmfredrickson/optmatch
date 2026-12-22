@@ -18,8 +18,8 @@
   have. (#263)
 - `match_on()` with a numeric first argument, a `caliper=` and a blocked
   `within=` now warns when the scores or the groups of `within` have no
-  names, since the caliper is then computed over all units instead of
-  block by block.
+  names, since the caliper is then computed in a less efficient manner
+  (#268).
 
 ## Changes in **optmatch** Version 0.10.7
 
