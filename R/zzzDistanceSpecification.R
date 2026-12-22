@@ -72,25 +72,27 @@ setMethod("subproblems", "DenseMatrix", function(distances) FALSE)
 # same method for matrices and ISMs
 setMethod("subproblems", "BlockedInfinitySparseMatrix",
 function(distances) {
-  tmp <- lapply(levels(distances@groups), function(l) {
-    ## for each group, we need to know how is in the group
-    ## the @groups slot maps units to groups
-    ## and the row and colnames match units to treatment and control
-    ## we get subsets of the treated and control groups
-    ## that are in the subproblem, putting them in row.members and col.members
-    members <- names(distances@groups[distances@groups == l])
-    row.members <- which(distances@rownames %in% members)
-    col.members <- which(distances@colnames %in% members)
-    ridx <- distances@rows %in% row.members
-    cidx <- distances@cols %in% col.members
+  ## One pass over the entries (#271): each entry belongs to the block its
+  ## row and its column share, and to no subproblem if they share none.
+  if (!uniqueBlockNames(distances)) return(subproblemsByBlock(distances))
+  b <- blockOfEntries(distances)
+  blocks <- seq_len(nlevels(distances@groups))
+  entries <- split(which(b$within), factor(b$entryblock[b$within], levels = blocks))
+  row.members <- split(seq_along(b$rowblock), factor(b$rowblock, levels = blocks))
+  col.members <- split(seq_along(b$colblock), factor(b$colblock, levels = blocks))
+  ## the position of each row and column within its block
+  row.position <- integer(length(b$rowblock))
+  col.position <- integer(length(b$colblock))
+  for (m in row.members) row.position[m] <- seq_along(m)
+  for (m in col.members) col.position[m] <- seq_along(m)
 
-    idx <- ridx & cidx
-
-    makeInfinitySparseMatrix(distances[idx],
-      rows = match(distances@rows[idx], row.members),
-      cols = match(distances@cols[idx], col.members),
-      rownames = distances@rownames[row.members],
-      colnames = distances@colnames[col.members])
+  tmp <- lapply(blocks, function(l) {
+    idx <- entries[[l]]
+    makeInfinitySparseMatrix(distances@.Data[idx],
+      rows = row.position[distances@rows[idx]],
+      cols = col.position[distances@cols[idx]],
+      rownames = distances@rownames[row.members[[l]]],
+      colnames = distances@colnames[col.members[[l]]])
   })
 
   names(tmp) <- levels(distances@groups)
@@ -103,6 +105,30 @@ function(distances) {
 
   return(ftmp)
 })
+
+## The subproblems found by testing every entry against each block in turn:
+## the number of blocks times the number of entries (#271). Kept for a
+## distance whose units are not named once each, and as the reference the
+## one-pass method is tested against.
+subproblemsByBlock <- function(distances) {
+  tmp <- lapply(levels(distances@groups), function(l) {
+    members <- names(distances@groups[distances@groups == l])
+    row.members <- which(distances@rownames %in% members)
+    col.members <- which(distances@colnames %in% members)
+    ridx <- distances@rows %in% row.members
+    cidx <- distances@cols %in% col.members
+    idx <- ridx & cidx
+    makeInfinitySparseMatrix(distances[idx],
+      rows = match(distances@rows[idx], row.members),
+      cols = match(distances@cols[idx], col.members),
+      rownames = distances@rownames[row.members],
+      colnames = distances@colnames[col.members])
+  })
+  names(tmp) <- levels(distances@groups)
+  ftmp <- Filter(function(x) { length(x) > 0 }, tmp)
+  if (length(ftmp) == 0) return(FALSE)
+  ftmp
+}
 
 setMethod("subproblems", "optmatch.dlist", function(distances) distances)
 
