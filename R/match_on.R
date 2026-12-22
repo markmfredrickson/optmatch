@@ -790,8 +790,15 @@ match_on.numeric <- function(x, within = NULL, caliper = NULL, exclude = NULL, d
 scoreCaliper <- function(x, z, caliper, within=NULL) {
   # The blocks of `within` can be used only if its units and the scores can
   # be matched up by name.
-  if (!is(within, "BlockedInfinitySparseMatrix") ||
-      is.null(names(within@groups)) || is.null(names(x))) {
+  if (!is(within, "BlockedInfinitySparseMatrix")) {
+    return(scoreCaliperBlock(x, z, caliper))
+  }
+  if (is.null(names(within@groups)) || is.null(names(x))) {
+    warning("The caliper is computed over all units, not block by block, ",
+            "because the ",
+            if (is.null(names(x))) "scores" else "groups of 'within'",
+            " have no names. The result is the same, but slower on a ",
+            "large problem.")
     return(scoreCaliperBlock(x, z, caliper))
   }
 
