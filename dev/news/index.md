@@ -28,6 +28,11 @@ CRAN release: 2024-09-19
   against the problem size limit; the sizes are counted. On a large
   blocked problem this was most of the running time.
   ([\#266](https://github.com/markmfredrickson/optmatch/issues/266))
+- [`match_on()`](https://markmfredrickson.github.io/optmatch/dev/reference/match_on-methods.md)
+  with a numeric first argument, a `caliper=` and a blocked `within=`
+  now warns when the scores or the groups of `within` have no names,
+  since the caliper is then computed in a less efficient manner
+  ([\#268](https://github.com/markmfredrickson/optmatch/issues/268)).
 
 ## Changes in **optmatch** Version 0.10.7
 
