@@ -137,3 +137,39 @@ test_that("distancefn specification", {
   expect_true(all(makedist(Z, X, absdiffz) == 5))
 
 })
+
+test_that("subproblem sizes are counted without building the subproblems (#266)", {
+  set.seed(266)
+  n <- 60
+  d <- data.frame(z = rep(c(1, 0), n / 2),
+                  g = sample(c("a", "b", "c", "d"), n, replace = TRUE),
+                  x = rnorm(n))
+  rownames(d) <- paste0("u", sample(n))
+  d$g[d$g == "d"] <- ifelse(d$z[d$g == "d"] == 1, "d", "c") # block d has no controls
+
+  em <- exactMatch(z ~ g, data = d)
+  built <- vapply(findSubproblems(em), length, numeric(1))
+  counted <- subproblemSizes(em)
+  expect_equal(counted[counted > 0], unname(built))
+  expect_equal(sum(counted), length(em))
+
+  # after a caliper has removed entries, and for a distance that is not blocked
+  cal <- match_on(setNames(d$x, rownames(d)), z = d$z, within = em, caliper = 0.5)
+  expect_equal(sum(subproblemSizes(cal)), length(cal))
+  plain <- as.InfinitySparseMatrix(em)
+  expect_equal(subproblemSizes(plain), length(plain))
+})
+
+test_that("the warning for a subproblem over the size limit is still given (#266)", {
+  d <- data.frame(z = rep(c(1, 0), 20), g = rep(c("a", "b"), each = 20), x = 1:40)
+  rownames(d) <- paste0("u", 1:40)
+  em <- exactMatch(z ~ g, data = d) # two blocks of 10 by 10
+  f <- function(index, data, z) abs(data[index[, 1], "x"] - data[index[, 2], "x"])
+
+  old <- options(optmatch_max_problem_size = 99, optmatch_warn_on_big_problem = TRUE)
+  on.exit(options(old))
+  expect_warning(makedist(d$z, d, f, within = em), "large number")
+
+  options(optmatch_max_problem_size = 100)
+  expect_silent(makedist(d$z, d, f, within = em))
+})
