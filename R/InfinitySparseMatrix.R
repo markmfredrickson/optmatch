@@ -777,25 +777,82 @@ subdim.matrix <- function(x) {
 #' @rdname subdim-methods
 #' @export
 subdim.BlockedInfinitySparseMatrix <- function(x) {
+  if (!uniqueBlockNames(x)) {
+    warnRepeatedBlockNames()
+    return(subdimByBlock(x))
+  }
+  b <- blockOfEntries(x)
+  nblocks <- nlevels(x@groups)
+  out <- lapply(seq_len(nblocks), function(k) c(sum(b$rowblock == k, na.rm = TRUE),
+                                                sum(b$colblock == k, na.rm = TRUE)))
+  names(out) <- levels(x@groups)
+  # drop off any subproblems lacking at least one possible treatment-control pairing
+  out <- out[tabulate(b$entryblock[b$within], nbins = nblocks) > 0]
+  out.cnms <- names(out)
+  out <- as.data.frame(out)
+  colnames(out) <- out.cnms
+  row.names(out) <- c("treatments", "controls")
+  out
+}
+
+## subdim() by testing every entry against each block in turn; see
+## subproblemsByBlock().
+subdimByBlock <- function(x) {
   out <- lapply(levels(x@groups), function(k) c(sum(row.names(x) %in% names(x@groups)[x@groups == k]),
                                                 sum(colnames(x) %in% names(x@groups)[x@groups == k])))
   names(out) <- levels(x@groups)
-  # drop off any subproblems lacking at least one possible treatment-control pairing
   filt <- vapply(levels(x@groups), function(l) {
       members <- names(x@groups[x@groups == l])
       row.members <- which(x@rownames %in% members)
       col.members <- which(x@colnames %in% members)
-      ridx <- x@rows %in% row.members
-      cidx <- x@cols %in% col.members
-      any(ridx & cidx)
-  },
-  logical(1))
+      any(x@rows %in% row.members & x@cols %in% col.members)
+  }, logical(1))
   out <- out[filt]
   out.cnms <- names(out)
   out <- as.data.frame(out)
   colnames(out) <- out.cnms
   row.names(out) <- c("treatments", "controls")
   out
+}
+
+## The one-pass methods need each unit to have one block. Without that,
+## subproblems() and subdim() test every entry against each block in turn,
+## which costs the number of blocks times the number of entries (#271).
+warnRepeatedBlockNames <- function() {
+  warning("Some units of this blocked distance are named more than once ",
+          "among its blocks, or have no name, so its subproblems are found ",
+          "by a slower method. Give every treated and control unit a ",
+          "distinct name to avoid this.", call. = FALSE)
+}
+
+## Whether each unit of a blocked distance is named once in its groups, so
+## that a unit has one block to look up.
+uniqueBlockNames <- function(x) {
+  nms <- names(x@groups)
+  !anyNA(nms) && !anyDuplicated(nms)
+}
+
+##' The block of each row, column and finite entry of a blocked distance
+##'
+##' One pass over the entries, for \code{subproblems()} and \code{subdim()}:
+##' testing every entry against each block in turn costs the number of blocks
+##' times the number of entries (#271).
+##'
+##' @param x A \code{BlockedInfinitySparseMatrix}.
+##' @return A list: \code{rowblock} and \code{colblock}, the block of each row
+##'   and column as an integer code of \code{levels(x@groups)}, \code{NA} for a
+##'   unit in no block; \code{entryblock}, the block of each entry's row; and
+##'   \code{within}, whether the entry's row and column are in the same block.
+##' @keywords internal
+blockOfEntries <- function(x) {
+  block <- as.integer(x@groups)
+  names(block) <- names(x@groups)
+  rowblock <- unname(block[x@rownames])
+  colblock <- unname(block[x@colnames])
+  entryblock <- rowblock[x@rows]
+  entrycol <- colblock[x@cols]
+  list(rowblock = rowblock, colblock = colblock, entryblock = entryblock,
+       within = !is.na(entryblock) & !is.na(entrycol) & entryblock == entrycol)
 }
 
 ##' @rdname sort.ism
