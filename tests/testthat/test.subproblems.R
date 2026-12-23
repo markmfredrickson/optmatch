@@ -106,5 +106,12 @@ test_that("a unit named under two blocks is in both, as before", {
   names(extra) <- names(within@groups)[within@groups == "a"][1]
   twice@groups <- unlist(list(within@groups, extra))
   expect_true(anyDuplicated(names(twice@groups)) > 0)
-  expect_same_subproblems(twice)
+  ## the slower method is used, and the user is told so and how to avoid it
+  expect_warning(parts <- subproblems(twice), "slower method")
+  expect_warning(dims <- subdim(twice), "distinct name")
+  expect_identical(parts, subproblemsByBlock(twice))
+  expect_identical(dims, subdimByBlock(twice))
+  ## a distance whose units are each named once is not warned about
+  expect_silent(subproblems(within))
+  expect_silent(subdim(within))
 })

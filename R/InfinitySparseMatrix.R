@@ -777,7 +777,10 @@ subdim.matrix <- function(x) {
 #' @rdname subdim-methods
 #' @export
 subdim.BlockedInfinitySparseMatrix <- function(x) {
-  if (!uniqueBlockNames(x)) return(subdimByBlock(x))
+  if (!uniqueBlockNames(x)) {
+    warnRepeatedBlockNames()
+    return(subdimByBlock(x))
+  }
   b <- blockOfEntries(x)
   nblocks <- nlevels(x@groups)
   out <- lapply(seq_len(nblocks), function(k) c(sum(b$rowblock == k, na.rm = TRUE),
@@ -810,6 +813,16 @@ subdimByBlock <- function(x) {
   colnames(out) <- out.cnms
   row.names(out) <- c("treatments", "controls")
   out
+}
+
+## The one-pass methods need each unit to have one block. Without that,
+## subproblems() and subdim() test every entry against each block in turn,
+## which costs the number of blocks times the number of entries (#271).
+warnRepeatedBlockNames <- function() {
+  warning("Some units of this blocked distance are named more than once ",
+          "among its blocks, or have no name, so its subproblems are found ",
+          "by a slower method. Give every treated and control unit a ",
+          "distinct name to avoid this.", call. = FALSE)
 }
 
 ## Whether each unit of a blocked distance is named once in its groups, so

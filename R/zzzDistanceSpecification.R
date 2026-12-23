@@ -74,7 +74,10 @@ setMethod("subproblems", "BlockedInfinitySparseMatrix",
 function(distances) {
   ## One pass over the entries (#271): each entry belongs to the block its
   ## row and its column share, and to no subproblem if they share none.
-  if (!uniqueBlockNames(distances)) return(subproblemsByBlock(distances))
+  if (!uniqueBlockNames(distances)) {
+    warnRepeatedBlockNames()
+    return(subproblemsByBlock(distances))
+  }
   b <- blockOfEntries(distances)
   blocks <- seq_len(nlevels(distances@groups))
   entries <- split(which(b$within), factor(b$entryblock[b$within], levels = blocks))
